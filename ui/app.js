@@ -5,6 +5,7 @@ import { cleanInput, isDownloadUrl, magnetName } from "./lib/url.js";
 import { formatBytes, formatSpeed, formatRatio, progress, ratio, seedProgress, statusKey } from "./lib/format.js";
 import { t, setLang, pickLang, errorMessage } from "./lib/i18n.js";
 import { createPoller } from "./lib/poller.js";
+import { FILTERS, SORTS, countByFilter, matchesFilter, sortTasks } from "./lib/tasks.js";
 
 const TOKEN_KEY = "dsmagnet.token";
 const FOLDER_KEY = "dsmagnet.folder";
@@ -78,6 +79,7 @@ function showLogin(message = "") {
   $("tasks").replaceChildren();
   finishedCount = 0;
   $("clear-done").hidden = true;
+  lastTasks = [];
   $("picker").hidden = true;
   $("app-view").hidden = true;
   $("login-view").hidden = false;
@@ -304,14 +306,45 @@ function updateRow(row, task) {
   row.del.textContent = t(done ? "remove" : "delete");
 }
 
-const idNumber = (id) => Number(String(id).replace(/\D/g, "")) || 0;
+const FILTER_KEY = "dsmagnet.filter";
+const SORT_KEY = "dsmagnet.sort";
+let filter = FILTERS.includes(store.get(FILTER_KEY)) ? store.get(FILTER_KEY) : "all";
+let sortBy = SORTS.includes(store.get(SORT_KEY)) ? store.get(SORT_KEY) : "added";
+let lastTasks = [];
 
-/** Updates the rows in place, newest first, so a tap is never lost to a redraw. */
+const chips = new Map(
+  FILTERS.map((name) => [name, button("", () => {
+    filter = name;
+    store.set(FILTER_KEY, name);
+    renderTasks(lastTasks);
+  })]),
+);
+$("filters").replaceChildren(...chips.values());
+
+for (const name of SORTS) $("sort").append(new Option(t(`sort.${name}`), name));
+$("sort").value = sortBy;
+$("sort").addEventListener("change", () => {
+  sortBy = $("sort").value;
+  store.set(SORT_KEY, sortBy);
+  renderTasks(lastTasks);
+});
+
+/** Updates the rows in place (filtered, sorted), so a tap is never lost to a redraw. */
 function renderTasks(tasks) {
+  lastTasks = tasks;
+  const counts = countByFilter(tasks);
+  for (const [name, chip] of chips) {
+    chip.textContent = `${t(`filter.${name}`)} ${counts[name]}`;
+    chip.classList.toggle("active", name === filter);
+  }
+  finishedCount = counts.done;
+  $("clear-done").hidden = finishedCount === 0;
+  $("clear-done").textContent = t("clear_done", { n: finishedCount });
+
   const list = $("tasks");
-  const sorted = [...tasks].sort((a, b) => idNumber(b.id) - idNumber(a.id));
+  const shown = sortTasks(tasks.filter((task) => matchesFilter(task, filter)), sortBy);
   const seen = new Set();
-  sorted.forEach((task, i) => {
+  shown.forEach((task, i) => {
     seen.add(task.id);
     let row = rows.get(task.id);
     if (!row) {
@@ -327,10 +360,7 @@ function renderTasks(tasks) {
       rows.delete(id);
     }
   }
-  $("empty").hidden = tasks.length > 0;
-  finishedCount = tasks.filter((task) => statusKey(task.status) === "finished").length;
-  $("clear-done").hidden = finishedCount === 0;
-  $("clear-done").textContent = t("clear_done", { n: finishedCount });
+  $("empty").hidden = shown.length > 0;
 }
 
 async function refresh() {

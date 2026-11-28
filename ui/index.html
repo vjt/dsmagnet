@@ -61,7 +61,11 @@
   </form>
 
   <p class="msg" id="list-msg" role="status"></p>
-  <div class="list-head"><button type="button" id="clear-done" class="small" hidden></button></div>
+  <nav id="filters" class="chips"></nav>
+  <div class="list-head">
+    <select id="sort" aria-label="sort"></select>
+    <button type="button" id="clear-done" class="small" hidden></button>
+  </div>
   <ul id="tasks"></ul>
   <p id="empty" class="muted" hidden data-t="no_tasks"></p>
 </main>
