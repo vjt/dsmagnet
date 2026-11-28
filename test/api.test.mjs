@@ -213,3 +213,15 @@ test("every request carries an abort signal, so a hung request cannot stall poll
   await createClient({ fetch }).listTasks();
   assert.ok(calls[0].init.signal instanceof AbortSignal);
 });
+
+test("clearFinished removes every finished task, as Download Station's Clear does", async () => {
+  const { fetch, calls } = fakeFetch(ok());
+  await createClient({ fetch }).clearFinished();
+  const body = calls[0].body;
+  assert.equal(body.get("api"), "SYNO.DownloadStation2.Task");
+  assert.equal(body.get("method"), "delete_condition");
+  assert.equal(body.get("version"), "2");
+  assert.equal(body.get("status"), "[5]");
+  assert.equal(body.get("type"), '["emule"]');
+  assert.equal(body.get("type_inverse"), "true");
+});

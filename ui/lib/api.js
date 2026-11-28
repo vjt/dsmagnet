@@ -99,6 +99,7 @@ export function createClient({ fetch, base = "/webapi" }) {
 
     async pause(ids) { await call(TASK, "pause", 2, { id: ids }); },
     async resume(ids) { await call(TASK, "resume", 2, { id: ids }); },
+    async clearFinished() { throw new Error("not implemented"); },
     async remove(ids) { await call(TASK, "delete", 2, { id: ids, force_complete: false }); },
 
     async listShares() {
