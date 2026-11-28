@@ -7,7 +7,7 @@ magnet link on your phone, open dsmagnet, paste, pick a folder, Add. Below that,
 downloads: progress, speed, pause, resume, delete. Download Station still does all the
 downloading; dsmagnet only talks to it through DSM's own API, with your DSM login.
 
-<img src="docs/screenshot.png" alt="dsmagnet on a phone: the add form and the task list" width="320">
+<img src="docs/screenshot.png" alt="dsmagnet on a phone: the add form, the filters and the task list (sample data)" width="320">
 
 - Served by DSM itself from `/webman/3rdparty/dsmagnet/`: no web server, container or port of
   its own.
