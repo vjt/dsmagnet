@@ -284,13 +284,14 @@ function updateRow(row, task) {
   row.bar.value = seedPct ?? pct;
   const nums = [];
   if (seedPct !== null) nums.push(t("seed", { pct: seedPct }));
-  if (task.type === "bt" && (done || task.uploaded > 0)) {
+  if (task.type === "bt" && done) {
     nums.push(t("ratio", { ratio: formatRatio(ratio(task.uploaded, task.size)) }));
   }
   if (task.size > 0) nums.push(done ? formatBytes(task.size) : `${pct}% · ${formatBytes(task.size)}`);
   if (key === "downloading" || task.speedDown > 0) nums.push(`↓ ${formatSpeed(task.speedDown)}`);
   if (key === "downloading" || seeding || task.speedUp > 0) nums.push(`↑ ${formatSpeed(task.speedUp)}`);
-  row.nums.textContent = nums.length ? ` · ${nums.join(" · ")}` : "";
+  // Non-breaking inside each item: a line may wrap between "· 4.0 GiB" and "· ↓ 4.1 MiB/s", never within.
+  row.nums.textContent = nums.map((n) => ` · ${n.replaceAll(" ", "\u00a0")}`).join("");
   row.action = PAUSABLE.has(key) ? "pause" : RESUMABLE.has(key) ? "resume" : null;
   row.toggle.hidden = !row.action;
   row.toggle.textContent = row.action ? t(row.action) : "";
