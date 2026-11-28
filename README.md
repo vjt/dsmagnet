@@ -1,5 +1,7 @@
 # dsmagnet
 
+![dsmagnet: a phone pulling downloads out of a home NAS with a magnet](docs/cover.jpg)
+
 A small DSM package that gives Synology Download Station a phone-friendly web app. Copy a
 magnet link on your phone, open dsmagnet, paste, pick a folder, Add. Below that, your
 downloads: progress, speed, pause, resume, delete. Download Station still does all the
