@@ -1,0 +1,12 @@
+{
+  ".url": {
+    "com.github.vjt.dsmagnet": {
+      "type": "url",
+      "title": "dsmagnet",
+      "desc": "Add magnet links and URLs to Download Station",
+      "icon": "images/icon-{0}.png",
+      "url": "/webman/3rdparty/dsmagnet/index.html",
+      "allUsers": true
+    }
+  }
+}

@@ -1,0 +1,3 @@
+#!/bin/sh
+# Nothing to do: the package is static files, linked into DSM by dsmuidir.
+exit 0
