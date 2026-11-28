@@ -29,3 +29,7 @@ export function statusKey(code) {
   if (code >= 101) return "error";
   return STATUS[code] ?? "unknown";
 }
+
+export function ratio(uploaded, size) { throw new Error("not implemented"); }
+export function formatRatio(r) { throw new Error("not implemented"); }
+export function seedProgress(task, config) { throw new Error("not implemented"); }

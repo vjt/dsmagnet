@@ -87,17 +87,18 @@ test("listTasks maps the measured shape", async () => {
     offset: 0, total: 2, task: [
       { id: "dbid_1", title: "Some Linux ISO", type: "bt", status: 2, size: 4302789559, username: "u",
         additional: {
-          detail: { destination: "video/film", uri: "magnet:?xt=urn:btih:ABC", created_time: 1 },
-          transfer: { size_downloaded: 1000, size_uploaded: 5, speed_download: 1572864, speed_upload: 0 } } },
+          detail: { destination: "video/film", uri: "magnet:?xt=urn:btih:ABC", created_time: 1, seed_elapsed: 3600 },
+          transfer: { size_downloaded: 1000, size_uploaded: 5, speed_download: 1572864, speed_upload: 2048 } } },
       { id: "dbid_2", title: "magnet:?xt=urn:btih:DEF", type: "bt", status: 1, size: 0, username: "u" },
     ],
   }));
   const tasks = await createClient({ fetch }).listTasks();
   assert.deepEqual(tasks, [
     { id: "dbid_1", title: "Some Linux ISO", type: "bt", status: 2, size: 4302789559,
-      downloaded: 1000, speedDown: 1572864, destination: "video/film" },
+      downloaded: 1000, uploaded: 5, speedDown: 1572864, speedUp: 2048, seedElapsed: 3600,
+      destination: "video/film" },
     { id: "dbid_2", title: "magnet:?xt=urn:btih:DEF", type: "bt", status: 1, size: 0,
-      downloaded: 0, speedDown: 0, destination: "" },
+      downloaded: 0, uploaded: 0, speedDown: 0, speedUp: 0, seedElapsed: 0, destination: "" },
   ]);
   const body = calls[0].body;
   assert.equal(body.get("additional"), '["transfer","detail"]');
@@ -181,8 +182,9 @@ test("base is configurable", async () => {
 });
 
 test("isSessionError", () => {
-  for (const c of [105, 106, 107, 119]) assert.ok(isSessionError(new DsmError(c)), String(c));
-  for (const c of [400, 403, 544]) assert.ok(!isSessionError(new DsmError(c)), String(c));
+  for (const c of [106, 107, 119]) assert.ok(isSessionError(new DsmError(c)), String(c));
+  // 105 is "no permission" too (e.g. no File Station privilege): not a reason to log out.
+  for (const c of [105, 400, 403, 544]) assert.ok(!isSessionError(new DsmError(c)), String(c));
   assert.ok(!isSessionError(new Error("network")));
 });
 
@@ -196,4 +198,18 @@ test("the token can be read back and restored after a reload", async () => {
   after.useToken("tok");
   await after.listTasks();
   assert.equal(calls[1].init.headers["X-SYNO-TOKEN"], "tok");
+});
+
+test("seedingConfig reads Download Station's BT seeding limits", async () => {
+  const { fetch, calls } = fakeFetch(ok({ seeding_ratio: 150, seeding_interval: 90, max_upload_rate: 0 }));
+  assert.deepEqual(await createClient({ fetch }).seedingConfig(), { ratio: 1.5, minutes: 90 });
+  assert.equal(calls[0].body.get("api"), "SYNO.DownloadStation2.Settings.BT");
+  assert.equal(calls[0].body.get("method"), "get");
+  assert.equal(calls[0].body.get("version"), "1");
+});
+
+test("every request carries an abort signal, so a hung request cannot stall polling", async () => {
+  const { fetch, calls } = fakeFetch(ok({ task: [] }));
+  await createClient({ fetch }).listTasks();
+  assert.ok(calls[0].init.signal instanceof AbortSignal);
 });

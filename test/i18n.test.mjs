@@ -39,4 +39,5 @@ test("errorMessage shows the code and, when known, a readable message", () => {
   assert.equal(errorMessage("task", 403), "Error 403: Destination folder does not exist.");
   assert.equal(errorMessage("login", 400), "Error 400: Wrong account or password.");
   assert.equal(errorMessage("task", 99999), "Error 99999");
+  assert.equal(errorMessage("task", 105), "Error 105: No permission.");
 });

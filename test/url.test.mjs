@@ -24,3 +24,10 @@ test("magnetName decodes dn", () => {
   assert.equal(magnetName("magnet:?xt=urn:btih:ABC"), null);
   assert.equal(magnetName("https://example.org/a.torrent"), null);
 });
+
+test("cleanInput keeps only the link when text follows it", () => {
+  assert.equal(cleanInput("magnet:?xt=urn:btih:ABC (1.2 GB)"), "magnet:?xt=urn:btih:ABC");
+  assert.equal(cleanInput("  MAGNET:?xt=urn:btih:ABC\nmore text\n"), "magnet:?xt=urn:btih:ABC");
+  assert.equal(cleanInput("https://example.org/a.torrent\tx"), "https://example.org/a.torrent");
+  assert.equal(isDownloadUrl(cleanInput("see magnet:?xt=urn:btih:ABC")), false);
+});
