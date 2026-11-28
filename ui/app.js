@@ -1,11 +1,11 @@
 // The screen: login, add a magnet or URL, pick a folder, watch and manage the tasks.
 
 import { createClient, DsmError, isSessionError } from "./lib/api.js";
-import { cleanInput, isDownloadUrl, magnetName } from "./lib/url.js";
+import { cleanInput, isDownloadUrl } from "./lib/url.js";
 import { formatBytes, formatSpeed, formatRatio, progress, ratio, seedProgress, statusKey } from "./lib/format.js";
-import { t, setLang, pickLang, errorMessage } from "./lib/i18n.js";
+import { t, setLang, pickLang, errorMessage, taskErrorText } from "./lib/i18n.js";
 import { createPoller } from "./lib/poller.js";
-import { FILTERS, SORTS, countByFilter, matchesFilter, sortTasks, statusLabel } from "./lib/tasks.js";
+import { FILTERS, SORTS, countByFilter, displayTitle, matchesFilter, sortTasks, statusLabel } from "./lib/tasks.js";
 
 const TOKEN_KEY = "dsmagnet.token";
 const FOLDER_KEY = "dsmagnet.folder";
@@ -240,10 +240,6 @@ const RESUMABLE = new Set(["paused", "finished", "error"]);
 const rows = new Map();
 let finishedCount = 0;
 
-function displayTitle(task) {
-  if (task.title?.startsWith("magnet:")) return magnetName(task.title) ?? task.title;
-  return task.title || task.id;
-}
 
 function makeRow() {
   const row = {
@@ -289,9 +285,9 @@ function updateRow(row, task) {
   row.li.dataset.tone = TONE[label] ?? "waiting";
   row.title.textContent = displayTitle(task);
   row.done = done; // downloaded: removing the task leaves the files where they are
-  row.state.textContent = seedPct === null
-    ? t(`status.${label}`, { code: task.status })
-    : t("status.seeding_pct", { pct: seedPct });
+  row.state.textContent = seedPct !== null ? t("status.seeding_pct", { pct: seedPct })
+    : label === "error" ? taskErrorText(task.status)
+    : t(`status.${label}`, { code: task.status });
   row.bar.value = seedPct ?? pct;
   const nums = [];
   if (task.type === "bt" && done) {

@@ -1,6 +1,7 @@
 // Which tasks a filter shows, and the orders the list can take.
 
 import { statusKey } from "./format.js";
+import { magnetName } from "./url.js";
 
 export const FILTERS = ["all", "downloading", "seeding", "stuck", "done"];
 export const SORTS = ["added", "status", "size", "speed"];
@@ -58,4 +59,27 @@ export function statusLabel(task) {
   return task.size > 0 ? "stalled" : "metadata";
 }
 
-export function displayTitle(task) { throw new Error("not implemented"); }
+const ENTITIES = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'" };
+
+// Download Station hands titles over HTML-escaped. Decoded to plain text, shown with textContent.
+function decodeEntities(s) {
+  return s.replace(/&(#x[0-9a-f]+|#\d+|\w+);/gi, (m, e) => {
+    if (e[0] !== "#") return ENTITIES[e.toLowerCase()] ?? m;
+    const code = e[1] === "x" || e[1] === "X" ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10);
+    return code > 0 && code < 0x110000 ? String.fromCodePoint(code) : m;
+  });
+}
+
+/**
+ * The name to show. While a magnet has no metadata yet (size 0), Download Station shows the
+ * magnet itself, or its raw dn with "+" for spaces: both are turned into the plain name.
+ */
+export function displayTitle(task) {
+  let title = decodeEntities(task.title ?? "");
+  if (title.startsWith("magnet:")) title = magnetName(title) ?? title;
+  else if (!(task.size > 0) && !title.includes(" ")) {
+    title = title.replace(/\+/g, " ");
+    try { title = decodeURIComponent(title); } catch { /* not percent-encoded after all */ }
+  }
+  return title || task.id;
+}
