@@ -1,3 +1,109 @@
-export class DsmError extends Error {}
-export function isSessionError(err) { throw new Error("not implemented"); }
-export function createClient({ fetch, base = "/webapi" }) { throw new Error("not implemented"); }
+// The DSM Web API, as Download Station uses it. Measured shapes: docs/api.md.
+
+/** A DSM API error; `code` is DSM's error code. */
+export class DsmError extends Error {
+  constructor(code, message = `DSM error ${code}`) {
+    super(message);
+    this.name = "DsmError";
+    this.code = code;
+  }
+}
+
+const SESSION_CODES = new Set([105, 106, 107, 119]);
+
+/** True when the DSM session is gone and the user has to log in again. */
+export function isSessionError(err) {
+  return err instanceof DsmError && SESSION_CODES.has(err.code);
+}
+
+// APIs whose SYNO.API.Info entry says requestFormat "JSON": every param value JSON-encoded.
+const JSON_FORMAT = new Set([
+  "SYNO.DownloadStation2.Task",
+  "SYNO.DownloadStation2.Settings.Location",
+  "SYNO.FileStation.List",
+]);
+
+const TASK = "SYNO.DownloadStation2.Task";
+const stripSlash = (path) => path.replace(/^\//, "");
+
+export function createClient({ fetch, base = "/webapi" }) {
+  let token = null;
+
+  async function call(api, method, version, params = {}) {
+    const body = new URLSearchParams({ api, method, version: String(version) });
+    for (const [k, v] of Object.entries(params))
+      body.set(k, JSON_FORMAT.has(api) ? JSON.stringify(v) : String(v));
+    const headers = { "Content-Type": "application/x-www-form-urlencoded" };
+    if (token) headers["X-SYNO-TOKEN"] = token;
+    const res = await fetch(`${base}/entry.cgi`, {
+      method: "POST", headers, body: body.toString(), credentials: "same-origin",
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const reply = await res.json();
+    if (!reply.success) throw new DsmError(reply.error?.code ?? 0);
+    // resume and delete report per-task failures here even when success is true.
+    const failed = reply.data?.failed_task?.find((t) => t.error);
+    if (failed) throw new DsmError(failed.error);
+    return reply.data ?? {};
+  }
+
+  return {
+    async login({ account, passwd, otp }) {
+      const params = {
+        account, passwd, session: "DownloadStation", format: "cookie", enable_syno_token: "yes",
+      };
+      if (otp) params.otp_code = otp;
+      const data = await call("SYNO.API.Auth", "login", 6, params);
+      token = data.synotoken ?? null;
+    },
+
+    async logout() {
+      try {
+        await call("SYNO.API.Auth", "logout", 6, { session: "DownloadStation" });
+      } finally {
+        token = null;
+      }
+    },
+
+    async listTasks() {
+      const data = await call(TASK, "list", 2, {
+        type: ["emule"], type_inverse: true, additional: ["transfer", "detail"],
+      });
+      return (data.task ?? []).map((t) => ({
+        id: t.id,
+        title: t.title,
+        type: t.type,
+        status: t.status,
+        size: t.size ?? 0,
+        downloaded: t.additional?.transfer?.size_downloaded ?? 0,
+        speedDown: t.additional?.transfer?.speed_download ?? 0,
+        destination: t.additional?.detail?.destination ?? "",
+      }));
+    },
+
+    async addUrl(url, destination) {
+      await call(TASK, "create", 2, { type: "url", url: [url], destination, create_list: false });
+    },
+
+    async pause(ids) { await call(TASK, "pause", 2, { id: ids }); },
+    async resume(ids) { await call(TASK, "resume", 2, { id: ids }); },
+    async remove(ids) { await call(TASK, "delete", 2, { id: ids, force_complete: false }); },
+
+    async listShares() {
+      const data = await call("SYNO.FileStation.List", "list_share", 2);
+      return (data.shares ?? []).map((s) => stripSlash(s.path));
+    },
+
+    async listDirs(path) {
+      const data = await call("SYNO.FileStation.List", "list", 2, {
+        folder_path: `/${stripSlash(path)}`, filetype: "dir",
+      });
+      return (data.files ?? []).filter((f) => f.isdir).map((f) => stripSlash(f.path));
+    },
+
+    async defaultDestination() {
+      const data = await call("SYNO.DownloadStation2.Settings.Location", "get", 1);
+      return data.default_destination ?? "";
+    },
+  };
+}
