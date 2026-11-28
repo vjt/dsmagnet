@@ -39,11 +39,10 @@
   </header>
 
   <form id="add-form">
-    <textarea id="url" rows="3" placeholder="magnet:?xt=… / https://…" autocapitalize="none"
+    <textarea id="url" rows="2" placeholder="magnet:?xt=… / https://…" autocapitalize="none"
       autocorrect="off" autocomplete="off" spellcheck="false" aria-label="magnet or URL"></textarea>
-    <button type="button" id="paste" hidden data-t="paste"></button>
     <div class="row">
-      <span data-t="folder"></span>
+      <span class="muted" data-t="folder"></span>
       <button type="button" id="folder" class="folder"></button>
     </div>
     <section id="picker" hidden>
@@ -54,8 +53,11 @@
         <button type="button" id="picker-use" class="primary" data-t="use_folder"></button>
       </div>
     </section>
+    <div class="row">
+      <button type="button" id="paste" hidden data-t="paste"></button>
+      <button type="submit" id="add" class="primary" disabled data-t="add"></button>
+    </div>
     <p class="msg" id="add-msg" role="alert"></p>
-    <button type="submit" id="add" class="primary" disabled data-t="add"></button>
   </form>
 
   <p class="msg" id="list-msg" role="status"></p>

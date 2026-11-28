@@ -1,5 +1,6 @@
-// App shell from the cache, everything else from the network. DSM API calls are never cached.
-// VERSION follows package.json (tools/build-spk.sh checks it): a new version replaces the cache.
+// Network first, the cached app shell when DSM cannot be reached. DSM API calls are never cached.
+// Network first so a reinstall of the same version never leaves a phone on an old UI.
+// VERSION follows package.json (tools/build-spk.sh checks it) and names the cache.
 
 const VERSION = "0.1.0";
 const CACHE = `dsmagnet-${VERSION}`;
@@ -35,5 +36,15 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(event.request.url);
   if (event.request.method !== "GET" || url.origin !== self.location.origin) return;
   if (url.pathname.startsWith("/webapi/")) return;
-  event.respondWith(caches.match(event.request).then((hit) => hit ?? fetch(event.request)));
+  event.respondWith(
+    fetch(event.request)
+      .then((response) => {
+        if (response.ok) {
+          const copy = response.clone();
+          caches.open(CACHE).then((cache) => cache.put(event.request, copy));
+        }
+        return response;
+      })
+      .catch(() => caches.match(event.request).then((hit) => hit ?? Response.error())),
+  );
 });

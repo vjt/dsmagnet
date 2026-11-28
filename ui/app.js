@@ -246,15 +246,17 @@ function makeRow() {
     action: null,
   };
   row.bar.max = 100;
-  const info = el("div", "info");
-  info.append(row.state, row.nums);
   row.toggle = button("", () => act(row, row.action));
   row.del = button(t("delete"), () => {
     if (confirm(t("confirm_delete", { title: row.title.textContent }))) act(row, "remove");
   });
+  const text = el("div", "text");
+  text.append(row.state, row.nums);
   const actions = el("div", "actions");
   actions.append(row.toggle, row.del);
-  row.li.append(row.title, info, row.bar, actions);
+  const info = el("div", "info");
+  info.append(text, actions);
+  row.li.append(row.title, row.bar, info);
   return row;
 }
 
@@ -269,7 +271,7 @@ function updateRow(row, task) {
   const nums = [];
   if (task.size > 0) nums.push(`${pct}%`, formatBytes(task.size));
   if (key === "downloading") nums.push(formatSpeed(task.speedDown));
-  row.nums.textContent = nums.join(" · ");
+  row.nums.textContent = nums.length ? ` · ${nums.join(" · ")}` : "";
   row.action = PAUSABLE.has(key) ? "pause" : RESUMABLE.has(key) ? "resume" : null;
   row.toggle.hidden = !row.action;
   row.toggle.textContent = row.action ? t(row.action) : "";
