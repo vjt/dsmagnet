@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>dsmagnet</title>
+<link rel="stylesheet" href="app.css">
+<script type="module" src="app.js"></script>
+</head>
+<body>
+
+<main id="login-view" hidden>
+  <h1>dsmagnet</h1>
+  <form id="login-form" autocomplete="on">
+    <label><span data-t="account"></span>
+      <input name="account" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required></label>
+    <label><span data-t="password"></span>
+      <input name="passwd" type="password" autocomplete="current-password" required></label>
+    <label id="otp-row" hidden><span data-t="otp"></span>
+      <input name="otp" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]*"></label>
+    <p class="msg" id="login-msg" role="alert"></p>
+    <button type="submit" class="primary" data-t="login"></button>
+  </form>
+</main>
+
+<main id="app-view" hidden>
+  <header>
+    <h1>dsmagnet</h1>
+    <button type="button" id="logout" class="plain" data-t="logout"></button>
+  </header>
+
+  <form id="add-form">
+    <textarea id="url" rows="3" placeholder="magnet:?xt=… / https://…" autocapitalize="none"
+      autocorrect="off" autocomplete="off" spellcheck="false" aria-label="magnet or URL"></textarea>
+    <button type="button" id="paste" hidden data-t="paste"></button>
+    <div class="row">
+      <span data-t="folder"></span>
+      <button type="button" id="folder" class="folder"></button>
+    </div>
+    <section id="picker" hidden>
+      <nav id="crumbs"></nav>
+      <ul id="dirs"></ul>
+      <div class="row">
+        <button type="button" id="picker-cancel" data-t="cancel"></button>
+        <button type="button" id="picker-use" class="primary" data-t="use_folder"></button>
+      </div>
+    </section>
+    <p class="msg" id="add-msg" role="alert"></p>
+    <button type="submit" id="add" class="primary" disabled data-t="add"></button>
+  </form>
+
+  <p class="msg" id="list-msg" role="status"></p>
+  <ul id="tasks"></ul>
+  <p id="empty" class="muted" hidden data-t="no_tasks"></p>
+</main>
+
+</body>
+</html>
