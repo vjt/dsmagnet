@@ -1,3 +1,20 @@
-export function cleanInput(text) { throw new Error("not implemented"); }
-export function isDownloadUrl(text) { throw new Error("not implemented"); }
-export function magnetName(url) { throw new Error("not implemented"); }
+// What the user pastes: a magnet link or an http(s) URL, nothing else.
+
+const SCHEME = /^([a-z][a-z0-9+.-]*):/i;
+
+/** Trim, and lowercase the scheme only (iOS may capitalise it). */
+export function cleanInput(text) {
+  const s = String(text ?? "").trim();
+  return s.replace(SCHEME, (m) => m.toLowerCase());
+}
+
+/** True for a value Download Station can take as a URL task. */
+export function isDownloadUrl(text) {
+  return /^magnet:\?.+/.test(text) || /^https?:\/\/[^\s/]+/.test(text);
+}
+
+/** The display name (dn) of a magnet link, or null. */
+export function magnetName(url) {
+  if (!url.startsWith("magnet:?")) return null;
+  return new URLSearchParams(url.slice("magnet:?".length)).get("dn");
+}
