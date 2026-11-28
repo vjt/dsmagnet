@@ -27,6 +27,7 @@ const JSON_FORMAT = new Set([
 
 const TASK = "SYNO.DownloadStation2.Task";
 const TIMEOUT_MS = 15000;
+const FINISHED = 5; // Download Station's TASK_FINISHED
 const stripSlash = (path) => path.replace(/^\//, "");
 
 export function createClient({ fetch, base = "/webapi" }) {
@@ -99,7 +100,10 @@ export function createClient({ fetch, base = "/webapi" }) {
 
     async pause(ids) { await call(TASK, "pause", 2, { id: ids }); },
     async resume(ids) { await call(TASK, "resume", 2, { id: ids }); },
-    async clearFinished() { throw new Error("not implemented"); },
+    /** Removes every finished task from the list (the files stay), like Download Station's Clear. */
+    async clearFinished() {
+      await call(TASK, "delete_condition", 2, { type: ["emule"], type_inverse: true, status: [FINISHED] });
+    },
     async remove(ids) { await call(TASK, "delete", 2, { id: ids, force_complete: false }); },
 
     async listShares() {

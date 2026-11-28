@@ -76,6 +76,8 @@ function showLogin(message = "") {
   store.set(TOKEN_KEY, null);
   rows.clear();
   $("tasks").replaceChildren();
+  finishedCount = 0;
+  $("clear-done").hidden = true;
   $("picker").hidden = true;
   $("app-view").hidden = true;
   $("login-view").hidden = false;
@@ -234,6 +236,7 @@ $("picker-use").addEventListener("click", () => {
 const PAUSABLE = new Set(["waiting", "downloading", "hash_checking", "preseeding", "seeding", "filehosting_waiting"]);
 const RESUMABLE = new Set(["paused", "finished", "error"]);
 const rows = new Map();
+let finishedCount = 0;
 
 function displayTitle(task) {
   if (task.title?.startsWith("magnet:")) return magnetName(task.title) ?? task.title;
@@ -252,8 +255,9 @@ function makeRow() {
   };
   row.bar.max = 100;
   row.toggle = button("", () => act(row, row.action));
-  row.del = button(t("delete"), () => {
-    if (confirm(t("confirm_delete", { title: row.title.textContent }))) act(row, "remove");
+  row.del = button("", () => {
+    const question = row.done ? "confirm_remove" : "confirm_delete";
+    if (confirm(t(question, { title: row.title.textContent }))) act(row, "remove");
   });
   const text = el("div", "text");
   text.append(row.state, row.nums);
@@ -280,10 +284,12 @@ function updateRow(row, task) {
   row.id = task.id;
   row.li.dataset.tone = TONE[key] ?? "waiting";
   row.title.textContent = displayTitle(task);
-  row.state.textContent = t(`status.${key}`, { code: task.status });
+  row.done = done; // downloaded: removing the task leaves the files where they are
+  row.state.textContent = seedPct === null
+    ? t(`status.${key}`, { code: task.status })
+    : t("status.seeding_pct", { pct: seedPct });
   row.bar.value = seedPct ?? pct;
   const nums = [];
-  if (seedPct !== null) nums.push(t("seed", { pct: seedPct }));
   if (task.type === "bt" && done) {
     nums.push(t("ratio", { ratio: formatRatio(ratio(task.uploaded, task.size)) }));
   }
@@ -295,6 +301,7 @@ function updateRow(row, task) {
   row.action = PAUSABLE.has(key) ? "pause" : RESUMABLE.has(key) ? "resume" : null;
   row.toggle.hidden = !row.action;
   row.toggle.textContent = row.action ? t(row.action) : "";
+  row.del.textContent = t(done ? "remove" : "delete");
 }
 
 const idNumber = (id) => Number(String(id).replace(/\D/g, "")) || 0;
@@ -321,6 +328,9 @@ function renderTasks(tasks) {
     }
   }
   $("empty").hidden = tasks.length > 0;
+  finishedCount = tasks.filter((task) => statusKey(task.status) === "finished").length;
+  $("clear-done").hidden = finishedCount === 0;
+  $("clear-done").textContent = t("clear_done", { n: finishedCount });
 }
 
 async function refresh() {
@@ -364,6 +374,24 @@ async function act(row, action) {
     row.toggle.disabled = row.del.disabled = false;
   }
 }
+
+$("clear-done").addEventListener("click", async () => {
+  if (!finishedCount || !confirm(t("confirm_clear", { n: finishedCount }))) return;
+  const mine = session;
+  const clear = $("clear-done");
+  clear.disabled = true;
+  setMsg($("list-msg"));
+  try {
+    await api.clearFinished();
+    refreshNow();
+  } catch (err) {
+    if (mine !== session) return;
+    handleError(err, "task", $("list-msg"));
+    listMsgFromRefresh = false;
+  } finally {
+    clear.disabled = false;
+  }
+});
 
 document.addEventListener("visibilitychange", () => {
   if (!loggedIn) return;
