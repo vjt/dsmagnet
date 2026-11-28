@@ -185,3 +185,15 @@ test("isSessionError", () => {
   for (const c of [400, 403, 544]) assert.ok(!isSessionError(new DsmError(c)), String(c));
   assert.ok(!isSessionError(new Error("network")));
 });
+
+test("the token can be read back and restored after a reload", async () => {
+  const { fetch, calls } = fakeFetch(ok({ synotoken: "tok" }), ok({ task: [] }));
+  const before = createClient({ fetch });
+  assert.equal(before.token(), null);
+  await before.login({ account: "me", passwd: "pw" });
+  assert.equal(before.token(), "tok");
+  const after = createClient({ fetch });
+  after.useToken("tok");
+  await after.listTasks();
+  assert.equal(calls[1].init.headers["X-SYNO-TOKEN"], "tok");
+});
