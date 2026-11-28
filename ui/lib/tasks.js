@@ -47,3 +47,5 @@ export function sortTasks(tasks, by) {
   const order = Object.hasOwn(ORDER, by) ? ORDER[by] : ORDER.added;
   return [...tasks].sort((a, b) => order(a, b) || added(b) - added(a));
 }
+
+export function statusLabel(task) { throw new Error("not implemented"); }

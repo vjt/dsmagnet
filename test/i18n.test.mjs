@@ -17,7 +17,7 @@ test("every key exists in both languages", () => {
 
 test("every status key has a label", () => {
   for (const k of ["waiting", "downloading", "paused", "finishing", "finished", "hash_checking",
-    "preseeding", "seeding", "filehosting_waiting", "extracting", "error", "unknown"])
+    "preseeding", "seeding", "filehosting_waiting", "extracting", "error", "unknown", "metadata", "stalled"])
     assert.ok(STRINGS.en[`status.${k}`], k);
 });
 

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { matchesFilter, isStuck, sortTasks, countByFilter, FILTERS, SORTS } from "../ui/lib/tasks.js";
+import { matchesFilter, isStuck, sortTasks, countByFilter, statusLabel, FILTERS, SORTS } from "../ui/lib/tasks.js";
 
 const task = (id, status, extra = {}) => ({
   id: `dbid_${id}`, title: `t${id}`, type: "bt", status, size: 0, downloaded: 0, uploaded: 0,
@@ -12,9 +12,20 @@ test("filters and sorts are the ones the screen offers", () => {
   assert.deepEqual(SORTS, ["added", "status", "size", "speed"]);
 });
 
-test("downloading is everything not downloaded yet", () => {
-  for (const s of [1, 2, 3, 6, 117]) assert.ok(matchesFilter(task(1, s), "downloading"), String(s));
+test("downloading is everything not downloaded yet and not stuck", () => {
+  for (const s of [1, 3, 6]) assert.ok(matchesFilter(task(1, s), "downloading"), String(s));
+  assert.ok(matchesFilter(task(1, 2, { speedDown: 10 }), "downloading"));
   for (const s of [5, 7, 8]) assert.ok(!matchesFilter(task(1, s), "downloading"), String(s));
+  assert.ok(!matchesFilter(task(1, 2), "downloading"), "stalled is stuck, not downloading");
+  assert.ok(!matchesFilter(task(1, 117), "downloading"), "an error is stuck, not downloading");
+});
+
+test("statusLabel tells stalled and metadata-less downloads apart from real ones", () => {
+  assert.equal(statusLabel(task(1, 2, { size: 100, speedDown: 10 })), "downloading");
+  assert.equal(statusLabel(task(1, 2, { size: 0 })), "metadata");
+  assert.equal(statusLabel(task(1, 2, { size: 100 })), "stalled");
+  assert.equal(statusLabel(task(1, 8)), "seeding");
+  assert.equal(statusLabel(task(1, 117)), "error");
 });
 
 test("seeding and done", () => {
@@ -38,7 +49,7 @@ test("stuck is an error, or downloading at zero speed", () => {
 
 test("countByFilter counts every filter", () => {
   const tasks = [task(1, 2, { speedDown: 5 }), task(2, 2), task(3, 8), task(4, 5), task(5, 117)];
-  assert.deepEqual(countByFilter(tasks), { all: 5, downloading: 3, seeding: 1, stuck: 2, done: 1 });
+  assert.deepEqual(countByFilter(tasks), { all: 5, downloading: 1, seeding: 1, stuck: 2, done: 1 });
 });
 
 test("sort by added: newest first, by the number in the id", () => {
