@@ -58,18 +58,18 @@ body {
 
 main { max-width: 40rem; margin: 0 auto; padding: 0.5rem 0.75rem 1rem; }
 
-/* Home Screen app: the page runs under iOS's translucent status bar. Keep the top clear, and keep
-   an opaque band behind the bar so scrolled rows never show through it. */
+/* Home Screen app: iOS draws a translucent, blurred status bar that reaches ~28px below the safe
+   area. Start the page below it, and keep an opaque band there so scrolled rows never show through. */
 @media (display-mode: standalone) {
-  body { padding-top: max(env(safe-area-inset-top), 50px); }
-}
-body::before {
-  content: "";
-  position: fixed;
-  inset: 0 0 auto 0;
-  height: env(safe-area-inset-top);
-  background: var(--bg);
-  z-index: 10;
+  body { padding-top: calc(env(safe-area-inset-top) + 28px); }
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0 0 auto 0;
+    height: calc(env(safe-area-inset-top) + 28px);
+    background: var(--bg);
+    z-index: 10;
+  }
 }
 [hidden] { display: none !important; }
 
