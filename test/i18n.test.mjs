@@ -11,6 +11,7 @@ test("pickLang", () => {
 });
 
 test("every key exists in both languages", () => {
+  assert.ok(Object.keys(STRINGS.en).length > 0);
   assert.deepEqual(Object.keys(STRINGS.it).sort(), Object.keys(STRINGS.en).sort());
 });
 

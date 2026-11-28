@@ -48,6 +48,10 @@ export function createClient({ fetch, base = "/webapi" }) {
   }
 
   return {
+    /** The synotoken of the current session, to keep across page loads. */
+    token() { return token; },
+    useToken(saved) { token = saved || null; },
+
     async login({ account, passwd, otp }) {
       const params = {
         account, passwd, session: "DownloadStation", format: "cookie", enable_syno_token: "yes",
