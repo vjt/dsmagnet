@@ -37,7 +37,7 @@ self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET" || url.origin !== self.location.origin) return;
   if (url.pathname.startsWith("/webapi/")) return;
   event.respondWith(
-    fetch(event.request)
+    fetch(event.request, { cache: "no-cache" }) // revalidate: never a stale module next to a new one
       .then((response) => {
         if (response.ok) {
           const copy = response.clone();

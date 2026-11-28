@@ -42,17 +42,17 @@ the only thing that touches the files.
 
 ## Constraints (measured on the target NAS, 2026-11-28)
 
-- DSM 7.2.2-72806, Download Station 4.1.2-5012, DSM served on 80/443/5000.
+- DSM 7.2.2-72806, Download Station 4.1.2-5012.
 - `SYNO.API.Info` lists: `SYNO.API.Auth` v1–7, `SYNO.DownloadStation2.Task` v1–2 and
   `.Task.List` v1–2 (JSON request format, `entry.cgi`), `SYNO.DownloadStation.Task` v1–3
   (`DownloadStation/task.cgi`), `SYNO.DownloadStation2.Settings.Location` v1,
   `SYNO.FileStation.List` v1–2.
-- Unsigned third-party packages install and run (a SynoCommunity package is installed there).
+- Unsigned third-party packages install and run.
   `/usr/syno/synoman/webman/3rdparty/<name>` is a symlink to the package's `dsmuidir`.
 - iOS: `navigator.clipboard.readText()` needs a secure context and a user tap (iOS then shows
   its own Paste confirmation). A Home Screen web app keeps its own cookies, separate from
   Safari: the user logs in once inside it.
-- The owner's account has 2FA possible: login must accept an OTP code.
+- Accounts may use 2-step verification: login must accept an OTP code.
 
 ## Approaches considered
 
@@ -133,11 +133,6 @@ copy and paste (**chosen**: paste button on HTTPS, plain field always).
 - `tools/build-spk.sh` runs in CI and the `.spk` is checked for its layout.
 - Real check: install the `.spk` on the NAS, add a magnet from the iPhone, see it in Download
   Station's own UI with the chosen destination.
-
-## Operational (not in the repo)
-
-- Download Station's own search plugins (built-in and user ones) are turned off on the owner's
-  NAS; two dead user plugins were already archived on 2026-11-28.
 
 ## Left to the builder
 

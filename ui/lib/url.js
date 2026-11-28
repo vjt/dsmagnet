@@ -2,9 +2,9 @@
 
 const SCHEME = /^([a-z][a-z0-9+.-]*):/i;
 
-/** Trim, and lowercase the scheme only (iOS may capitalise it). */
+/** The first word only (text after the link is dropped), with the scheme lowercased (iOS may capitalise it). */
 export function cleanInput(text) {
-  const s = String(text ?? "").trim();
+  const s = String(text ?? "").trim().split(/\s/, 1)[0];
   return s.replace(SCHEME, (m) => m.toLowerCase());
 }
 

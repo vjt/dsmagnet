@@ -9,7 +9,8 @@ export class DsmError extends Error {
   }
 }
 
-const SESSION_CODES = new Set([105, 106, 107, 119]);
+// 105 also means "no permission" (e.g. no File Station privilege), so it is not one of these.
+const SESSION_CODES = new Set([106, 107, 119]);
 
 /** True when the DSM session is gone and the user has to log in again. */
 export function isSessionError(err) {
@@ -20,10 +21,12 @@ export function isSessionError(err) {
 const JSON_FORMAT = new Set([
   "SYNO.DownloadStation2.Task",
   "SYNO.DownloadStation2.Settings.Location",
+  "SYNO.DownloadStation2.Settings.BT",
   "SYNO.FileStation.List",
 ]);
 
 const TASK = "SYNO.DownloadStation2.Task";
+const TIMEOUT_MS = 15000;
 const stripSlash = (path) => path.replace(/^\//, "");
 
 export function createClient({ fetch, base = "/webapi" }) {
@@ -35,8 +38,10 @@ export function createClient({ fetch, base = "/webapi" }) {
       body.set(k, JSON_FORMAT.has(api) ? JSON.stringify(v) : String(v));
     const headers = { "Content-Type": "application/x-www-form-urlencoded" };
     if (token) headers["X-SYNO-TOKEN"] = token;
+    // A request left hanging (iOS suspends pages) would otherwise stall polling for good.
+    const signal = AbortSignal.timeout ? AbortSignal.timeout(TIMEOUT_MS) : new AbortController().signal;
     const res = await fetch(`${base}/entry.cgi`, {
-      method: "POST", headers, body: body.toString(), credentials: "same-origin",
+      method: "POST", headers, body: body.toString(), credentials: "same-origin", signal,
     });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const reply = await res.json();
@@ -80,7 +85,10 @@ export function createClient({ fetch, base = "/webapi" }) {
         status: t.status,
         size: t.size ?? 0,
         downloaded: t.additional?.transfer?.size_downloaded ?? 0,
+        uploaded: t.additional?.transfer?.size_uploaded ?? 0,
         speedDown: t.additional?.transfer?.speed_download ?? 0,
+        speedUp: t.additional?.transfer?.speed_upload ?? 0,
+        seedElapsed: t.additional?.detail?.seed_elapsed ?? 0,
         destination: t.additional?.detail?.destination ?? "",
       }));
     },
@@ -103,6 +111,12 @@ export function createClient({ fetch, base = "/webapi" }) {
         folder_path: `/${stripSlash(path)}`, filetype: "dir",
       });
       return (data.files ?? []).filter((f) => f.isdir).map((f) => stripSlash(f.path));
+    },
+
+    /** Download Station's seeding limits: ratio (1.5 = 150 %) and minutes, 0 = no limit. Admin only. */
+    async seedingConfig() {
+      const data = await call("SYNO.DownloadStation2.Settings.BT", "get", 1);
+      return { ratio: (data.seeding_ratio ?? 0) / 100, minutes: data.seeding_interval ?? 0 };
     },
 
     async defaultDestination() {

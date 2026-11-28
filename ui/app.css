@@ -9,6 +9,13 @@
   --bar: #e6e9ee;
   --error: #c62828;
   --ok: #2e7d32;
+  --tone-downloading: #1a5fd0;
+  --tone-seeding: #1b5e20;
+  --tone-finished: #2e6b32;
+  --tone-paused: #8a5300;
+  --tone-busy: #6a3fb5;
+  --tone-error: #c62828;
+  --tone-waiting: #5f6670;
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   font-size: 16px;
   color-scheme: light dark;
@@ -25,6 +32,13 @@
     --bar: #2d3238;
     --error: #ef5350;
     --ok: #66bb6a;
+    --tone-downloading: #6ea8ff;
+    --tone-seeding: #4caf50;
+    --tone-finished: #8bc98f;
+    --tone-paused: #e0a33a;
+    --tone-busy: #b9a0ec;
+    --tone-error: #ef6461;
+    --tone-waiting: #9aa1ab;
   }
 }
 
@@ -96,10 +110,17 @@ button.plain { border: none; background: none; color: var(--accent); padding: 0;
 }
 .task progress { display: block; width: 100%; height: 3px; margin: 0.3rem 0; appearance: none; -webkit-appearance: none; border: none; border-radius: 2px; background: var(--bar); overflow: hidden; }
 .task progress::-webkit-progress-bar { background: var(--bar); }
-.task progress::-webkit-progress-value { background: var(--accent); }
-.task progress::-moz-progress-bar { background: var(--accent); }
+.task progress::-webkit-progress-value { background: var(--tone); }
+.task progress::-moz-progress-bar { background: var(--tone); }
 .task .info { display: flex; align-items: center; justify-content: space-between; gap: 0.4rem; }
 .task .text { color: var(--muted); font-size: 0.8rem; min-width: 0; }
-.task .text .error { color: var(--error); }
+.task .text span:first-child { color: var(--tone); font-weight: 600; }
+.task { --tone: var(--tone-waiting); }
+.task[data-tone="downloading"] { --tone: var(--tone-downloading); }
+.task[data-tone="seeding"] { --tone: var(--tone-seeding); }
+.task[data-tone="finished"] { --tone: var(--tone-finished); }
+.task[data-tone="paused"] { --tone: var(--tone-paused); }
+.task[data-tone="busy"] { --tone: var(--tone-busy); }
+.task[data-tone="error"] { --tone: var(--tone-error); }
 .task .actions { display: flex; gap: 0.3rem; flex-shrink: 0; }
 .task .actions button { min-height: 30px; padding: 0 0.55rem; font-size: 0.8rem; }

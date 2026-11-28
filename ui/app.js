@@ -2,7 +2,7 @@
 
 import { createClient, DsmError, isSessionError } from "./lib/api.js";
 import { cleanInput, isDownloadUrl, magnetName } from "./lib/url.js";
-import { formatBytes, formatSpeed, progress, statusKey } from "./lib/format.js";
+import { formatBytes, formatSpeed, formatRatio, progress, ratio, seedProgress, statusKey } from "./lib/format.js";
 import { t, setLang, pickLang, errorMessage } from "./lib/i18n.js";
 import { createPoller } from "./lib/poller.js";
 
@@ -51,8 +51,11 @@ for (const node of document.querySelectorAll("[data-t]")) node.textContent = t(n
 const api = createClient({ fetch: (...args) => fetch(...args) });
 
 let loggedIn = false;
+let session = 0; // bumped on every login and logout: a late reply from an older session is ignored
 let folder = null;
 let adding = false;
+let seedConfig = null;
+let listMsgFromRefresh = false; // a refresh may clear only the message a refresh wrote
 
 /** Shows the error where it belongs; a lost session goes back to the login screen. */
 function handleError(err, context, node) {
@@ -67,6 +70,7 @@ function handleError(err, context, node) {
 
 function showLogin(message = "") {
   loggedIn = false;
+  session++;
   poller.stop();
   api.useToken(null);
   store.set(TOKEN_KEY, null);
@@ -85,6 +89,8 @@ async function showApp() {
   $("app-view").hidden = false;
   $("paste").hidden = !(window.isSecureContext && navigator.clipboard?.readText);
   setMsg($("list-msg"));
+  // Admin only in Download Station: other users simply see no seeding progress.
+  api.seedingConfig().then((config) => { seedConfig = config; }, () => { seedConfig = null; });
   if (document.visibilityState === "visible") poller.start();
   await initFolder();
 }
@@ -104,13 +110,12 @@ $("login-form").addEventListener("submit", async (event) => {
       otp: form.otp.value.trim() || undefined,
     });
     store.set(TOKEN_KEY, api.token());
+    session++;
     form.passwd.value = "";
     form.otp.value = "";
-    $("otp-row").hidden = true;
     await showApp();
   } catch (err) {
     if (err instanceof DsmError && err.code === 403) {
-      $("otp-row").hidden = false;
       form.otp.focus();
       setMsg($("login-msg"), t("otp_needed"), "error");
     } else {
@@ -260,17 +265,31 @@ function makeRow() {
   return row;
 }
 
+// Colour group of each status (app.css).
+const TONE = {
+  downloading: "downloading", seeding: "seeding", preseeding: "seeding", finished: "finished",
+  paused: "paused", error: "error", hash_checking: "busy", finishing: "busy", extracting: "busy",
+};
+
 function updateRow(row, task) {
   const key = statusKey(task.status);
   const pct = progress(task.downloaded, task.size);
+  const seeding = key === "seeding";
+  const done = seeding || key === "finished";
+  const seedPct = seeding ? seedProgress(task, seedConfig) : null;
   row.id = task.id;
+  row.li.dataset.tone = TONE[key] ?? "waiting";
   row.title.textContent = displayTitle(task);
   row.state.textContent = t(`status.${key}`, { code: task.status });
-  row.state.className = key === "error" ? "error" : "";
-  row.bar.value = pct;
+  row.bar.value = seedPct ?? pct;
   const nums = [];
-  if (task.size > 0) nums.push(`${pct}%`, formatBytes(task.size));
-  if (key === "downloading") nums.push(formatSpeed(task.speedDown));
+  if (seedPct !== null) nums.push(t("seed", { pct: seedPct }));
+  if (task.type === "bt" && (done || task.uploaded > 0)) {
+    nums.push(t("ratio", { ratio: formatRatio(ratio(task.uploaded, task.size)) }));
+  }
+  if (task.size > 0) nums.push(done ? formatBytes(task.size) : `${pct}% · ${formatBytes(task.size)}`);
+  if (key === "downloading" || task.speedDown > 0) nums.push(`↓ ${formatSpeed(task.speedDown)}`);
+  if (key === "downloading" || seeding || task.speedUp > 0) nums.push(`↑ ${formatSpeed(task.speedUp)}`);
   row.nums.textContent = nums.length ? ` · ${nums.join(" · ")}` : "";
   row.action = PAUSABLE.has(key) ? "pause" : RESUMABLE.has(key) ? "resume" : null;
   row.toggle.hidden = !row.action;
@@ -305,13 +324,17 @@ function renderTasks(tasks) {
 
 async function refresh() {
   if (!loggedIn) return;
+  const mine = session;
   try {
     const tasks = await api.listTasks();
-    if (!loggedIn) return;
+    if (mine !== session) return;
     renderTasks(tasks);
-    setMsg($("list-msg"));
+    if (listMsgFromRefresh) setMsg($("list-msg"));
+    listMsgFromRefresh = false;
   } catch (err) {
-    if (loggedIn) handleError(err, "task", $("list-msg"));
+    if (mine !== session) return;
+    handleError(err, "task", $("list-msg"));
+    listMsgFromRefresh = true;
   }
 }
 
@@ -326,12 +349,16 @@ function refreshNow() {
 
 async function act(row, action) {
   if (!action || !row.id) return;
+  const mine = session;
   row.toggle.disabled = row.del.disabled = true;
+  setMsg($("list-msg"));
   try {
     await api[action]([row.id]);
     refreshNow();
   } catch (err) {
+    if (mine !== session) return;
     handleError(err, "task", $("list-msg"));
+    listMsgFromRefresh = false; // stays until the next action: the poll must not wipe it
   } finally {
     row.toggle.disabled = row.del.disabled = false;
   }

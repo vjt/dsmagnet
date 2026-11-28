@@ -30,6 +30,22 @@ export function statusKey(code) {
   return STATUS[code] ?? "unknown";
 }
 
-export function ratio(uploaded, size) { throw new Error("not implemented"); }
-export function formatRatio(r) { throw new Error("not implemented"); }
-export function seedProgress(task, config) { throw new Error("not implemented"); }
+/** Share ratio: uploaded over size, 0 while the size is unknown. */
+export function ratio(uploaded, size) {
+  return size > 0 ? uploaded / size : 0;
+}
+
+export function formatRatio(r) {
+  return r.toFixed(2);
+}
+
+/**
+ * How far seeding is towards Download Station's stop condition (ratio or time, whichever
+ * comes first), 0–100; null when seeding has no limit. `config` is { ratio, minutes }.
+ */
+export function seedProgress({ uploaded, size, seedElapsed }, config) {
+  if (!config || !(config.ratio > 0 || config.minutes > 0)) return null;
+  const byRatio = config.ratio > 0 ? ratio(uploaded, size) / config.ratio : 0;
+  const byTime = config.minutes > 0 ? seedElapsed / (config.minutes * 60) : 0;
+  return Math.min(100, Math.floor(Math.max(byRatio, byTime) * 100));
+}
