@@ -341,6 +341,12 @@ document.addEventListener("visibilitychange", () => {
   else poller.stop();
 });
 
+// ---- offline shell: only where the browser allows a service worker (HTTPS).
+
+if (window.isSecureContext && "serviceWorker" in navigator) {
+  navigator.serviceWorker.register("sw.js").catch(() => { /* the app works without it */ });
+}
+
 // ---- start: a token saved by an earlier login is tried; the first call tells if it still works.
 
 const saved = store.get(TOKEN_KEY);

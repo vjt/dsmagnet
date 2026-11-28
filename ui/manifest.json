@@ -1,0 +1,14 @@
+{
+  "name": "dsmagnet",
+  "short_name": "dsmagnet",
+  "description": "Add magnet links and URLs to Download Station",
+  "start_url": "/webman/3rdparty/dsmagnet/index.html",
+  "scope": "/webman/3rdparty/dsmagnet/",
+  "display": "standalone",
+  "background_color": "#111316",
+  "theme_color": "#1f6feb",
+  "icons": [
+    { "src": "images/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "images/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}
