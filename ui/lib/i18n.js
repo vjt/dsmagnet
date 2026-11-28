@@ -186,3 +186,5 @@ export function errorMessage(context, code) {
   const key = `${context}.err.${code}`;
   return Object.hasOwn(STRINGS[lang], key) ? `${head}: ${t(key)}` : head;
 }
+
+export function taskErrorText(code) { throw new Error("not implemented"); }

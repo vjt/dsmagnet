@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { matchesFilter, isStuck, sortTasks, countByFilter, statusLabel, FILTERS, SORTS } from "../ui/lib/tasks.js";
+import { matchesFilter, isStuck, sortTasks, countByFilter, statusLabel, displayTitle, FILTERS, SORTS } from "../ui/lib/tasks.js";
 
 const task = (id, status, extra = {}) => ({
   id: `dbid_${id}`, title: `t${id}`, type: "bt", status, size: 0, downloaded: 0, uploaded: 0,
@@ -73,4 +73,19 @@ test("sortTasks does not change its input and falls back to added", () => {
   const sorted = sortTasks(tasks, "nonsense");
   assert.deepEqual(tasks.map((t) => t.id), ["dbid_1", "dbid_2"]);
   assert.deepEqual(sorted.map((t) => t.id), ["dbid_2", "dbid_1"]);
+});
+
+test("displayTitle decodes HTML entities Download Station leaves in titles", () => {
+  assert.equal(displayTitle(task(1, 8, { title: "Marvel&#039;s Avengers &amp; Co &quot;x&quot; &#x41;" })), "Marvel's Avengers & Co \"x\" A");
+});
+
+test("displayTitle turns the raw dn of a magnet still without metadata into words", () => {
+  assert.equal(displayTitle(task(1, 2, { size: 0, title: "Marvel&#039;s+Avengers+(CUSA14026)+PS4" })), "Marvel's Avengers (CUSA14026) PS4");
+  assert.equal(displayTitle(task(1, 2, { size: 0, title: "Some%20Name+Here" })), "Some Name Here");
+  assert.equal(displayTitle(task(1, 8, { size: 5, title: "C++.Primer" })), "C++.Primer", "a real name keeps its plus signs");
+});
+
+test("displayTitle uses the magnet's dn while the title is the magnet itself, else the id", () => {
+  assert.equal(displayTitle(task(1, 2, { title: "magnet:?xt=urn:btih:ABC&dn=Big+Buck+Bunny" })), "Big Buck Bunny");
+  assert.equal(displayTitle(task(1, 2, { title: "" })), "dbid_1");
 });

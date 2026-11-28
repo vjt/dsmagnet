@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { t, setLang, pickLang, errorMessage, STRINGS } from "../ui/lib/i18n.js";
+import { t, setLang, pickLang, errorMessage, taskErrorText, STRINGS } from "../ui/lib/i18n.js";
 
 test("pickLang", () => {
   assert.equal(pickLang(["it-IT", "en"]), "it");
@@ -40,4 +40,15 @@ test("errorMessage shows the code and, when known, a readable message", () => {
   assert.equal(errorMessage("login", 400), "Error 400: Wrong account or password.");
   assert.equal(errorMessage("task", 99999), "Error 99999");
   assert.equal(errorMessage("task", 105), "Error 105: No permission.");
+});
+
+test("taskErrorText describes Download Station's error statuses, in both languages", () => {
+  setLang("en");
+  assert.equal(taskErrorText(113), "Duplicate torrent file");
+  assert.equal(taskErrorText(105), "No free space on the volume");
+  assert.equal(taskErrorText(199), "error 199");
+  setLang("it");
+  assert.equal(taskErrorText(113), "Torrent duplicato");
+  setLang("en");
+  for (let code = 102; code <= 134; code++) assert.ok(Object.hasOwn(STRINGS.en, `taskerr.${code}`), String(code));
 });

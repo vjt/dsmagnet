@@ -57,3 +57,5 @@ export function statusLabel(task) {
   if (key !== "downloading" || task.speedDown > 0) return key;
   return task.size > 0 ? "stalled" : "metadata";
 }
+
+export function displayTitle(task) { throw new Error("not implemented"); }
