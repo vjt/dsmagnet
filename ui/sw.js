@@ -2,7 +2,7 @@
 // Network first so a reinstall of the same version never leaves a phone on an old UI.
 // VERSION follows package.json (tools/build-spk.sh checks it) and names the cache.
 
-const VERSION = "0.1.0";
+const VERSION = "1.0.0";
 const CACHE = `dsmagnet-${VERSION}`;
 const SHELL = [
   "index.html",

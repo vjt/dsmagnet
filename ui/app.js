@@ -5,7 +5,7 @@ import { cleanInput, isDownloadUrl, magnetName } from "./lib/url.js";
 import { formatBytes, formatSpeed, formatRatio, progress, ratio, seedProgress, statusKey } from "./lib/format.js";
 import { t, setLang, pickLang, errorMessage } from "./lib/i18n.js";
 import { createPoller } from "./lib/poller.js";
-import { FILTERS, SORTS, countByFilter, matchesFilter, sortTasks } from "./lib/tasks.js";
+import { FILTERS, SORTS, countByFilter, matchesFilter, sortTasks, statusLabel } from "./lib/tasks.js";
 
 const TOKEN_KEY = "dsmagnet.token";
 const FOLDER_KEY = "dsmagnet.folder";
@@ -275,6 +275,7 @@ function makeRow() {
 const TONE = {
   downloading: "downloading", seeding: "seeding", preseeding: "seeding", finished: "finished",
   paused: "paused", error: "error", hash_checking: "busy", finishing: "busy", extracting: "busy",
+  metadata: "stuck", stalled: "stuck",
 };
 
 function updateRow(row, task) {
@@ -284,11 +285,12 @@ function updateRow(row, task) {
   const done = seeding || key === "finished";
   const seedPct = seeding ? seedProgress(task, seedConfig) : null;
   row.id = task.id;
-  row.li.dataset.tone = TONE[key] ?? "waiting";
+  const label = statusLabel(task);
+  row.li.dataset.tone = TONE[label] ?? "waiting";
   row.title.textContent = displayTitle(task);
   row.done = done; // downloaded: removing the task leaves the files where they are
   row.state.textContent = seedPct === null
-    ? t(`status.${key}`, { code: task.status })
+    ? t(`status.${label}`, { code: task.status })
     : t("status.seeding_pct", { pct: seedPct });
   row.bar.value = seedPct ?? pct;
   const nums = [];
@@ -296,8 +298,8 @@ function updateRow(row, task) {
     nums.push(t("ratio", { ratio: formatRatio(ratio(task.uploaded, task.size)) }));
   }
   if (task.size > 0) nums.push(done ? formatBytes(task.size) : `${pct}% · ${formatBytes(task.size)}`);
-  if (key === "downloading" || task.speedDown > 0) nums.push(`↓ ${formatSpeed(task.speedDown)}`);
-  if (key === "downloading" || seeding || task.speedUp > 0) nums.push(`↑ ${formatSpeed(task.speedUp)}`);
+  if (label === "downloading" || task.speedDown > 0) nums.push(`↓ ${formatSpeed(task.speedDown)}`);
+  if (label === "downloading" || seeding || task.speedUp > 0) nums.push(`↑ ${formatSpeed(task.speedUp)}`);
   // Non-breaking inside each item: a line may wrap between "· 4.0 GiB" and "· ↓ 4.1 MiB/s", never within.
   row.nums.textContent = nums.map((n) => ` · ${n.replaceAll(" ", "\u00a0")}`).join("");
   row.action = PAUSABLE.has(key) ? "pause" : RESUMABLE.has(key) ? "resume" : null;

@@ -16,7 +16,7 @@ export function isStuck(task) {
 export function matchesFilter(task, filter) {
   const key = statusKey(task.status);
   switch (filter) {
-    case "downloading": return !DOWNLOADED.has(key);
+    case "downloading": return !DOWNLOADED.has(key) && !isStuck(task);
     case "seeding": return key === "seeding" || key === "preseeding";
     case "done": return key === "finished";
     case "stuck": return isStuck(task);
@@ -48,4 +48,12 @@ export function sortTasks(tasks, by) {
   return [...tasks].sort((a, b) => order(a, b) || added(b) - added(a));
 }
 
-export function statusLabel(task) { throw new Error("not implemented"); }
+/**
+ * The status to show. Download Station says "downloading" for a magnet still without metadata
+ * (size 0) and for a download with nothing coming in: those read "metadata" and "stalled".
+ */
+export function statusLabel(task) {
+  const key = statusKey(task.status);
+  if (key !== "downloading" || task.speedDown > 0) return key;
+  return task.size > 0 ? "stalled" : "metadata";
+}

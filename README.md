@@ -17,8 +17,9 @@ Tested on DSM 7.2.2 with Download Station 4.1.2. It needs DSM 7 and Download Sta
 
 ## Install
 
-1. Download `dsmagnet-<version>-noarch.spk` from
-   [Releases](https://github.com/vjt/dsmagnet/releases).
+1. Download `dsmagnet-<version>-noarch.spk` from the
+   [latest release](https://github.com/vjt/dsmagnet/releases/latest)
+   ([all releases](https://github.com/vjt/dsmagnet/releases)).
 2. In DSM: **Package Center → Manual Install**, pick the file. The package is not signed by
    Synology, so DSM may warn about a third-party package: confirm to go on.
 3. dsmagnet appears in DSM's main menu, and the app is at

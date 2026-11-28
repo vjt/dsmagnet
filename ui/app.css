@@ -16,6 +16,7 @@
   --tone-busy: #6a3fb5;
   --tone-error: #c62828;
   --tone-waiting: #5f6670;
+  --tone-stuck: #b3261e;
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   font-size: 16px;
   color-scheme: light dark;
@@ -39,6 +40,7 @@
     --tone-busy: #b9a0ec;
     --tone-error: #ef6461;
     --tone-waiting: #9aa1ab;
+    --tone-stuck: #ff8a65;
   }
 }
 
@@ -129,5 +131,6 @@ button.small { min-height: 30px; padding: 0 0.6rem; font-size: 0.8rem; }
 .task[data-tone="paused"] { --tone: var(--tone-paused); }
 .task[data-tone="busy"] { --tone: var(--tone-busy); }
 .task[data-tone="error"] { --tone: var(--tone-error); }
+.task[data-tone="stuck"] { --tone: var(--tone-stuck); }
 .task .actions { display: flex; gap: 0.3rem; flex-shrink: 0; }
 .task .actions button { min-height: 30px; padding: 0 0.55rem; font-size: 0.8rem; }
