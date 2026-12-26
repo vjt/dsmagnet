@@ -18,6 +18,7 @@ export const STRINGS = {
     added: "Added.",
     not_url: "Not a magnet or URL.",
     no_tasks: "No downloads.",
+    loading: "Loading…",
     pause: "Pause",
     resume: "Resume",
     delete: "Delete",
@@ -129,6 +130,7 @@ export const STRINGS = {
     added: "Aggiunto.",
     not_url: "Non è un magnet né un URL.",
     no_tasks: "Nessun download.",
+    loading: "Caricamento…",
     pause: "Pausa",
     resume: "Riprendi",
     delete: "Elimina",
@@ -261,5 +263,6 @@ export function taskErrorText(code) {
 
 /** A filter button's text; `counts` is null until the first task list arrives. */
 export function filterLabel(name, counts) {
-  return "";
+  const label = t(`filter.${name}`);
+  return counts ? `${label} ${counts[name]}` : label;
 }

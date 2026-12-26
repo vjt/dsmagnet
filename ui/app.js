@@ -3,7 +3,7 @@
 import { createClient, DsmError, isSessionError } from "./lib/api.js";
 import { cleanInput, isDownloadUrl } from "./lib/url.js";
 import { formatBytes, formatSpeed, formatRatio, progress, ratio, seedProgress, statusKey } from "./lib/format.js";
-import { t, setLang, pickLang, errorMessage, taskErrorText } from "./lib/i18n.js";
+import { t, setLang, pickLang, errorMessage, taskErrorText, filterLabel } from "./lib/i18n.js";
 import { createPoller } from "./lib/poller.js";
 import { FILTERS, SORTS, countByFilter, displayTitle, matchesFilter, sortTasks, statusLabel } from "./lib/tasks.js";
 
@@ -75,11 +75,7 @@ function showLogin(message = "") {
   poller.stop();
   api.useToken(null);
   store.set(TOKEN_KEY, null);
-  rows.clear();
-  $("tasks").replaceChildren();
-  finishedCount = 0;
-  $("clear-done").hidden = true;
-  lastTasks = [];
+  renderTasks(null);
   $("picker").hidden = true;
   $("app-view").hidden = true;
   $("login-view").hidden = false;
@@ -93,6 +89,7 @@ async function showApp() {
   $("app-view").hidden = false;
   $("paste").hidden = !(window.isSecureContext && navigator.clipboard?.readText);
   setMsg($("list-msg"));
+  renderTasks(null);
   // Admin only in Download Station: other users simply see no seeding progress.
   api.seedingConfig().then((config) => { seedConfig = config; }, () => { seedConfig = null; });
   if (document.visibilityState === "visible") poller.start();
@@ -308,7 +305,7 @@ const FILTER_KEY = "dsmagnet.filter";
 const SORT_KEY = "dsmagnet.sort";
 let filter = FILTERS.includes(store.get(FILTER_KEY)) ? store.get(FILTER_KEY) : "all";
 let sortBy = SORTS.includes(store.get(SORT_KEY)) ? store.get(SORT_KEY) : "added";
-let lastTasks = [];
+let lastTasks = null; // null until the first list of the session arrives
 
 const chips = new Map(
   FILTERS.map((name) => [name, button("", () => {
@@ -327,20 +324,23 @@ $("sort").addEventListener("change", () => {
   renderTasks(lastTasks);
 });
 
-/** Updates the rows in place (filtered, sorted), so a tap is never lost to a redraw. */
+/**
+ * Updates the rows in place (filtered, sorted), so a tap is never lost to a redraw.
+ * `tasks` is null while the list is loading: bare filter labels, the spinner, no rows.
+ */
 function renderTasks(tasks) {
   lastTasks = tasks;
-  const counts = countByFilter(tasks);
+  const counts = tasks && countByFilter(tasks);
   for (const [name, chip] of chips) {
-    chip.textContent = `${t(`filter.${name}`)} ${counts[name]}`;
+    chip.textContent = filterLabel(name, counts);
     chip.classList.toggle("active", name === filter);
   }
-  finishedCount = counts.done;
+  finishedCount = counts?.done ?? 0;
   $("clear-done").hidden = finishedCount === 0;
   $("clear-done").textContent = t("clear_done", { n: finishedCount });
 
   const list = $("tasks");
-  const shown = sortTasks(tasks.filter((task) => matchesFilter(task, filter)), sortBy);
+  const shown = sortTasks((tasks ?? []).filter((task) => matchesFilter(task, filter)), sortBy);
   const seen = new Set();
   shown.forEach((task, i) => {
     seen.add(task.id);
@@ -358,7 +358,8 @@ function renderTasks(tasks) {
       rows.delete(id);
     }
   }
-  $("empty").hidden = shown.length > 0;
+  $("loading").hidden = tasks !== null;
+  $("empty").hidden = tasks === null || shown.length > 0;
 }
 
 async function refresh() {
@@ -373,6 +374,7 @@ async function refresh() {
   } catch (err) {
     if (mine !== session) return;
     handleError(err, "task", $("list-msg"));
+    $("loading").hidden = true; // the message says why there is no list
     listMsgFromRefresh = true;
   }
 }
