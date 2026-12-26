@@ -2,18 +2,27 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createClient, DsmError, isSessionError } from "../ui/lib/api.js";
 
-// A fetch that records every request and answers from a queue of canned JSON replies.
+const ok = (data = {}) => ({ success: true, data });
+
+// A fetch that records every request and answers from a queue of canned JSON replies. The question
+// for DSM's session token is kept apart (`tokenCalls`) and answered with `tokenReply`.
 function fakeFetch(...replies) {
   const calls = [];
-  const fetch = async (url, init) => {
-    calls.push({ url, init, body: new URLSearchParams(init.body) });
-    const reply = replies.shift() ?? { success: true, data: {} };
+  const tokenCalls = [];
+  const fake = { calls, tokenCalls, tokenReply: ok({ synotoken: "dsm" }) };
+  fake.fetch = async (url, init) => {
+    const call = { url, init, body: new URLSearchParams(init.body) };
+    if (call.body.get("api") === "SYNO.API.Auth" && call.body.get("method") === "token") {
+      tokenCalls.push(call);
+      if (fake.tokenReply instanceof Error) throw fake.tokenReply;
+      return { ok: true, status: 200, json: async () => fake.tokenReply };
+    }
+    calls.push(call);
+    const reply = replies.shift() ?? ok();
     return { ok: true, status: 200, json: async () => reply };
   };
-  return { fetch, calls };
+  return fake;
 }
-
-const ok = (data = {}) => ({ success: true, data });
 
 test("every call is a same-origin form POST to entry.cgi", async () => {
   const { fetch, calls } = fakeFetch(ok({ task: [] }));
@@ -54,15 +63,17 @@ test("login without OTP sends no otp_code", async () => {
 });
 
 test("logout ends the session and drops the token", async () => {
-  const { fetch, calls } = fakeFetch(ok({ synotoken: "tok" }), ok(), ok({ task: [] }));
+  const { fetch, calls, tokenCalls } = fakeFetch(ok({ synotoken: "tok" }), ok(), ok({ task: [] }));
   const client = createClient({ fetch });
   await client.login({ account: "me", passwd: "pw" });
   await client.logout();
   assert.equal(calls[1].body.get("api"), "SYNO.API.Auth");
   assert.equal(calls[1].body.get("method"), "logout");
   assert.equal(calls[1].body.get("session"), "DownloadStation");
+  assert.equal(calls[1].init.headers["X-SYNO-TOKEN"], "tok");
   await client.listTasks();
-  assert.equal(calls[2].init.headers["X-SYNO-TOKEN"], undefined);
+  assert.equal(tokenCalls.length, 1);
+  assert.equal(calls[2].init.headers["X-SYNO-TOKEN"], "dsm");
 });
 
 test("JSON-format params are JSON-encoded", async () => {
@@ -188,15 +199,38 @@ test("isSessionError", () => {
   assert.ok(!isSessionError(new Error("network")));
 });
 
-test("the token can be read back and restored after a reload", async () => {
-  const { fetch, calls } = fakeFetch(ok({ synotoken: "tok" }), ok({ task: [] }));
-  const before = createClient({ fetch });
-  assert.equal(before.token(), null);
-  await before.login({ account: "me", passwd: "pw" });
-  assert.equal(before.token(), "tok");
-  const after = createClient({ fetch });
-  after.useToken("tok");
-  await after.listTasks();
+test("the session DSM already has in this browser is used, asked for once", async () => {
+  const { fetch, calls, tokenCalls } = fakeFetch(ok({ task: [] }), ok({ default_destination: "downloads" }));
+  const client = createClient({ fetch });
+  await Promise.all([client.listTasks(), client.defaultDestination()]);
+  assert.equal(tokenCalls.length, 1);
+  assert.equal(tokenCalls[0].body.get("version"), "6");
+  assert.equal(tokenCalls[0].init.credentials, "same-origin");
+  assert.deepEqual(calls.map((c) => c.init.headers["X-SYNO-TOKEN"]), ["dsm", "dsm"]);
+});
+
+test("without a DSM session a call is a session error, and nothing else is sent", async () => {
+  const fake = fakeFetch();
+  fake.tokenReply = { success: false, error: { code: 400 } };
+  await assert.rejects(createClient(fake).listTasks(), isSessionError);
+  assert.equal(fake.calls.length, 0);
+});
+
+test("a network error while asking for the session is not a lost session, and is tried again", async () => {
+  const fake = fakeFetch(ok({ task: [] }));
+  const client = createClient(fake);
+  fake.tokenReply = new TypeError("network");
+  await assert.rejects(client.listTasks(), TypeError);
+  fake.tokenReply = ok({ synotoken: "dsm" });
+  assert.deepEqual(await client.listTasks(), []);
+});
+
+test("login does not ask for the old session, and its token is the one used", async () => {
+  const { fetch, calls, tokenCalls } = fakeFetch(ok({ synotoken: "tok" }), ok({ task: [] }));
+  const client = createClient({ fetch });
+  await client.login({ account: "me", passwd: "pw" });
+  await client.listTasks();
+  assert.equal(tokenCalls.length, 0);
   assert.equal(calls[1].init.headers["X-SYNO-TOKEN"], "tok");
 });
 
