@@ -29,8 +29,11 @@ names and shapes are recorded here.
   account or wrong password, 401 account disabled, 402 permission denied, 403 2-step code
   required, 404 2-step code wrong, 406 2-step enforced but not set up, 407 IP blocked.
 - `token` (no parameters): the synotoken of the session the browser's cookie belongs to, whoever
-  opened it. DSM's own pages take up a session this way. Without a session: error 400 (measured).
-- `logout`: `session=DownloadStation`.
+  opened it: the same one the login gave, and both stay good. DSM's own pages take up a session this
+  way. Error 400 without a session, and without the `Origin` and `Referer` headers a browser sends.
+- `logout`: `session=DownloadStation`. It ends the session of the cookie, a DSM desktop one too.
+- Measured with `tools/session-check.sh`, for a session opened by DSM (`session=webui`) and one
+  opened by dsmagnet.
 
 ## Tasks — `SYNO.DownloadStation2.Task` v2
 

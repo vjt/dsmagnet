@@ -67,6 +67,7 @@ service worker). For a Home Screen app, use HTTPS.
 - `tools/make-icons.sh` redraws the icons (ImageMagick).
 - `tools/browser-check.mjs` runs the app in a Chrome with remote debugging against a slow fake
   DSM, and prints what the screen shows while it loads, logs in, logs out and loses its session.
+- `tools/session-check.sh` measures on a real DSM how a session is opened, taken up and closed.
 - GitHub Actions runs the tests, builds and checks the package on every push, and attaches the
   `.spk` to a release for every `v*` tag.
 - The DSM API calls, measured against a real NAS, are written up in [docs/api.md](docs/api.md).
