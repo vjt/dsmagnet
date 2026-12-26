@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { t, setLang, pickLang, errorMessage, taskErrorText, STRINGS } from "../ui/lib/i18n.js";
+import { t, setLang, pickLang, errorMessage, taskErrorText, filterLabel, STRINGS } from "../ui/lib/i18n.js";
 
 test("pickLang", () => {
   assert.equal(pickLang(["it-IT", "en"]), "it");
@@ -51,4 +51,14 @@ test("taskErrorText describes Download Station's error statuses, in both languag
   assert.equal(taskErrorText(113), "Torrent duplicato");
   setLang("en");
   for (let code = 102; code <= 134; code++) assert.ok(Object.hasOwn(STRINGS.en, `taskerr.${code}`), String(code));
+});
+
+test("filterLabel shows the label alone until the counts are known", () => {
+  setLang("en");
+  assert.equal(filterLabel("stuck", null), "Stuck");
+  assert.equal(filterLabel("stuck", { stuck: 0 }), "Stuck 0");
+  setLang("it");
+  assert.equal(filterLabel("done", null), "Completati");
+  assert.equal(filterLabel("done", { done: 12 }), "Completati 12");
+  setLang("en");
 });

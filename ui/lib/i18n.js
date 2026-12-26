@@ -258,3 +258,8 @@ export function taskErrorText(code) {
   const key = `taskerr.${code}`;
   return Object.hasOwn(STRINGS[lang], key) ? t(key) : t("status.error", { code });
 }
+
+/** A filter button's text; `counts` is null until the first task list arrives. */
+export function filterLabel(name, counts) {
+  return "";
+}
