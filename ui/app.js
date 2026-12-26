@@ -184,6 +184,7 @@ function setFolder(path, remember) {
 
 async function initFolder() {
   let path = store.get(FOLDER_KEY);
+  setFolder(path, false);
   try {
     if (!path) path = await api.defaultDestination();
     if (!path) path = (await api.listShares())[0];

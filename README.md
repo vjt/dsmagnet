@@ -28,7 +28,9 @@ Tested on DSM 7.2.2 with Download Station 4.1.2. It needs DSM 7 and Download Sta
    `http(s)://<your-nas>:<dsm-port>/webman/3rdparty/dsmagnet/index.html`.
 
 Every DSM user who can use Download Station can use dsmagnet: they log in with their own DSM
-account (2-step verification codes are supported) and see their own downloads.
+account (2-step verification codes are supported) and see their own downloads. In a browser that
+is already logged in to DSM there is nothing to type: dsmagnet uses that login, and **Log out**
+ends it for both.
 
 ## On the phone
 
@@ -63,6 +65,8 @@ service worker). For a Home Screen app, use HTTPS.
   `tar`); `tools/check-spk.sh` checks its layout. The version comes from `package.json` and
   must match `VERSION` in `ui/sw.js`.
 - `tools/make-icons.sh` redraws the icons (ImageMagick).
+- `tools/browser-check.mjs` runs the app in a Chrome with remote debugging against a slow fake
+  DSM, and prints what the screen shows while it loads, logs in, logs out and loses its session.
 - GitHub Actions runs the tests, builds and checks the package on every push, and attaches the
   `.spk` to a release for every `v*` tag.
 - The DSM API calls, measured against a real NAS, are written up in [docs/api.md](docs/api.md).

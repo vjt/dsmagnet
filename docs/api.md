@@ -28,6 +28,8 @@ names and shapes are recorded here.
 - Error codes (Synology's documentation, not measured with real credentials): 400 no such
   account or wrong password, 401 account disabled, 402 permission denied, 403 2-step code
   required, 404 2-step code wrong, 406 2-step enforced but not set up, 407 IP blocked.
+- `token` (no parameters): the synotoken of the session the browser's cookie belongs to, whoever
+  opened it. DSM's own pages take up a session this way. Without a session: error 400 (measured).
 - `logout`: `session=DownloadStation`.
 
 ## Tasks — `SYNO.DownloadStation2.Task` v2
