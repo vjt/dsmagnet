@@ -10,7 +10,8 @@ export class DsmError extends Error {
 }
 
 // 105 also means "no permission" (e.g. no File Station privilege), so it is not one of these.
-const SESSION_CODES = new Set([106, 107, 119]);
+const NO_SESSION = 119;
+const SESSION_CODES = new Set([106, 107, NO_SESSION]);
 
 /** True when the DSM session is gone and the user has to log in again. */
 export function isSessionError(err) {
@@ -32,8 +33,9 @@ const stripSlash = (path) => path.replace(/^\//, "");
 
 export function createClient({ fetch, base = "/webapi" }) {
   let token = null;
+  let session = null; // the promise of a session, shared by the calls made before it is there
 
-  async function call(api, method, version, params = {}) {
+  async function post(api, method, version, params = {}) {
     const body = new URLSearchParams({ api, method, version: String(version) });
     for (const [k, v] of Object.entries(params))
       body.set(k, JSON_FORMAT.has(api) ? JSON.stringify(v) : String(v));
@@ -53,25 +55,37 @@ export function createClient({ fetch, base = "/webapi" }) {
     return reply.data ?? {};
   }
 
-  return {
-    /** The synotoken of the current session, to keep across page loads. */
-    token() { return token; },
-    useToken(saved) { token = saved || null; },
+  /** Takes up the session this browser already has with DSM, from DSM's desktop or from our login. */
+  async function resumeSession() {
+    try {
+      token = (await post("SYNO.API.Auth", "token", 6)).synotoken ?? null;
+    } catch (err) {
+      session = null;
+      throw err instanceof DsmError ? new DsmError(NO_SESSION) : err;
+    }
+  }
 
+  async function call(...request) {
+    session ??= resumeSession();
+    await session;
+    return post(...request);
+  }
+
+  return {
     async login({ account, passwd, otp }) {
       const params = {
         account, passwd, session: "DownloadStation", format: "cookie", enable_syno_token: "yes",
       };
       if (otp) params.otp_code = otp;
-      const data = await call("SYNO.API.Auth", "login", 6, params);
-      token = data.synotoken ?? null;
+      token = (await post("SYNO.API.Auth", "login", 6, params)).synotoken ?? null;
+      session = Promise.resolve();
     },
 
     async logout() {
       try {
-        await call("SYNO.API.Auth", "logout", 6, { session: "DownloadStation" });
+        await post("SYNO.API.Auth", "logout", 6, { session: "DownloadStation" });
       } finally {
-        token = null;
+        token = session = null;
       }
     },
 

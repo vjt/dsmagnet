@@ -7,7 +7,6 @@ import { t, setLang, pickLang, errorMessage, taskErrorText, filterLabel } from "
 import { createPoller } from "./lib/poller.js";
 import { FILTERS, SORTS, countByFilter, displayTitle, matchesFilter, sortTasks, statusLabel } from "./lib/tasks.js";
 
-const TOKEN_KEY = "dsmagnet.token";
 const FOLDER_KEY = "dsmagnet.folder";
 
 const $ = (id) => document.getElementById(id);
@@ -61,7 +60,8 @@ let listMsgFromRefresh = false; // a refresh may clear only the message a refres
 /** Shows the error where it belongs; a lost session goes back to the login screen. */
 function handleError(err, context, node) {
   if (isSessionError(err)) {
-    showLogin(t("session_expired"));
+    // Several calls can find out at once; without a list yet there was no session to expire.
+    if (loggedIn) showLogin(lastTasks ? t("session_expired") : "");
     return;
   }
   setMsg(node, err instanceof DsmError ? errorMessage(context, err.code) : t("network_error"), "error");
@@ -73,8 +73,6 @@ function showLogin(message = "") {
   loggedIn = false;
   session++;
   poller.stop();
-  api.useToken(null);
-  store.set(TOKEN_KEY, null);
   renderTasks(null);
   $("picker").hidden = true;
   $("app-view").hidden = true;
@@ -110,7 +108,6 @@ $("login-form").addEventListener("submit", async (event) => {
       passwd: form.passwd.value,
       otp: form.otp.value.trim() || undefined,
     });
-    store.set(TOKEN_KEY, api.token());
     session++;
     form.passwd.value = "";
     form.otp.value = "";
@@ -435,12 +432,6 @@ if (window.isSecureContext && "serviceWorker" in navigator) {
   navigator.serviceWorker.register("sw.js").catch(() => { /* the app works without it */ });
 }
 
-// ---- start: a token saved by an earlier login is tried; the first call tells if it still works.
+// ---- start: the first call finds out whether DSM has a session for this browser.
 
-const saved = store.get(TOKEN_KEY);
-if (saved) {
-  api.useToken(saved);
-  showApp();
-} else {
-  showLogin();
-}
+showApp();
